@@ -198,6 +198,73 @@ public class GadgetNBT {
         return NbtUtils.readBlockPos(tag.getCompound("copyend"));
     }
 
+    public static BlockPos setAreaStartPos(ItemStack gadget, BlockPos blockPos) {
+        CompoundTag tag = gadget.getOrCreateTag();
+        tag.put("areastart", NbtUtils.writeBlockPos(blockPos));
+        return blockPos;
+    }
+
+    public static BlockPos getAreaStartPos(ItemStack gadget) {
+        CompoundTag tag = gadget.getTag();
+        if (tag == null || !tag.contains("areastart")) return nullPos;
+        return NbtUtils.readBlockPos(tag.getCompound("areastart"));
+    }
+
+    public static BlockPos setAreaEndPos(ItemStack gadget, BlockPos blockPos) {
+        CompoundTag tag = gadget.getOrCreateTag();
+        tag.put("areaend", NbtUtils.writeBlockPos(blockPos));
+        return blockPos;
+    }
+
+    public static BlockPos getAreaEndPos(ItemStack gadget) {
+        CompoundTag tag = gadget.getTag();
+        if (tag == null || !tag.contains("areaend")) return nullPos;
+        return NbtUtils.readBlockPos(tag.getCompound("areaend"));
+    }
+
+    public static void clearAreaPos(ItemStack gadget) {
+        CompoundTag tag = gadget.getTag();
+        if (tag == null) return;
+        tag.remove("areastart");
+        tag.remove("areaend");
+    }
+
+    public static BlockState setAreaOldBlockState(ItemStack gadget, BlockState blockState) {
+        CompoundTag tag = gadget.getOrCreateTag();
+        tag.put("areaoldstate", NbtUtils.writeBlockState(blockState));
+        return blockState;
+    }
+
+    public static BlockState getAreaOldBlockState(ItemStack gadget) {
+        CompoundTag tag = gadget.getTag();
+        if (tag == null || !tag.contains("areaoldstate")) return Blocks.AIR.defaultBlockState();
+        return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag.getCompound("areaoldstate"));
+    }
+
+    public static String getAreaOldCable(ItemStack gadget) {
+        CompoundTag tag = gadget.getTag();
+        if (tag == null || !tag.contains("areaoldcable")) return null;
+        return tag.getString("areaoldcable");
+    }
+
+    public static void setAreaOldCable(ItemStack gadget, String cableId) {
+        CompoundTag tag = gadget.getOrCreateTag();
+        if (cableId == null) tag.remove("areaoldcable");
+        else tag.putString("areaoldcable", cableId);
+    }
+
+    public static String getAreaPick(ItemStack gadget) {
+        CompoundTag tag = gadget.getTag();
+        if (tag == null || !tag.contains("area_pick")) return "";
+        return tag.getString("area_pick");
+    }
+
+    public static void setAreaPick(ItemStack gadget, String pick) {
+        CompoundTag tag = gadget.getOrCreateTag();
+        if (pick == null || pick.isEmpty()) tag.remove("area_pick");
+        else tag.putString("area_pick", pick);
+    }
+
     public static UUID setUUID(ItemStack gadget) {
         CompoundTag tag = gadget.getOrCreateTag();
         UUID uuid = UUID.randomUUID();

@@ -14,7 +14,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class PacketHandler {
-    private static final String PROTOCOL_VERSION = Integer.toString(2);
+    private static final String PROTOCOL_VERSION = Integer.toString(3);
     private static short index = 0;
 
     public static final SimpleChannel HANDLER = NetworkRegistry.ChannelBuilder
@@ -43,10 +43,12 @@ public class PacketHandler {
         HANDLER.registerMessage(id++, PacketSendCopyDataToServer.class, PacketSendCopyDataToServer::encode, PacketSendCopyDataToServer::decode, PacketSendCopyDataToServer::handle);
         HANDLER.registerMessage(id++, PacketSendPasteBatches.class, PacketSendPasteBatches::encode, PacketSendPasteBatches::decode, PacketSendPasteBatches::handle);
         HANDLER.registerMessage(id++, PacketRotate.class, PacketRotate::encode, PacketRotate::decode, PacketRotate::handle);
+        HANDLER.registerMessage(id++, PacketAreaAction.class, PacketAreaAction::encode, PacketAreaAction::decode, PacketAreaAction::handle);
 
         //Client Side
         HANDLER.registerMessage(id++, PacketSendCopyData.class, PacketSendCopyData::encode, PacketSendCopyData::decode, PacketSendCopyData.Handler::handle);
         HANDLER.registerMessage(id++, PacketRefreshAeCableRender.class, PacketRefreshAeCableRender::encode, PacketRefreshAeCableRender::decode, PacketRefreshAeCableRender.Handler::handle);
+        HANDLER.registerMessage(id++, PacketOpenAreaGUI.class, PacketOpenAreaGUI::encode, PacketOpenAreaGUI::decode, PacketOpenAreaGUI.Handler::handle);
 
     }
 

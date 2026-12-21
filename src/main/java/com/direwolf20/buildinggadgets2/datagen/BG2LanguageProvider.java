@@ -101,6 +101,22 @@ public class BG2LanguageProvider extends LanguageProvider {
         add("buildinggadgets2.screen.templateplaceholder", "Template name");
         add("buildinggadgets2.screen.namefieldtext", "name?");
         add("buildinggadgets2.screen.invalidjson", "Invalid Pasted JSON");
+        add("buildinggadgets2.screen.areaheading", "Area Replace");
+        add("buildinggadgets2.screen.oldblock", "Block to replace");
+        add("buildinggadgets2.screen.newblock", "Replace with");
+        add("buildinggadgets2.screen.select", "Select...");
+        add("buildinggadgets2.screen.posa", "Point A");
+        add("buildinggadgets2.screen.posb", "Point B");
+        add("buildinggadgets2.screen.selecta", "Set A");
+        add("buildinggadgets2.screen.selectb", "Set B");
+        add("buildinggadgets2.screen.areanotset", "Not set");
+        add("buildinggadgets2.screen.areavolume", "Volume: %d blocks");
+        add("buildinggadgets2.screen.areavolumeover", "Volume exceeds limit of %d blocks");
+        add("buildinggadgets2.screen.areamissing", "Missing: %s");
+        add("buildinggadgets2.screen.areamismatch", "Block to replace and replacement must both be blocks or both be cables");
+        add("buildinggadgets2.screen.areaoldbehint", "Tip: this block has a block entity; enable 'Affect Block Entities' in the radial menu");
+        add("buildinggadgets2.screen.areaready", "Ready: blocks outlined in red will be replaced");
+        add("buildinggadgets2.screen.areaexecute", "Execute");
 
         //Buttons
         add("buildinggadgets2.buttons.save", "Save");
@@ -118,6 +134,7 @@ public class BG2LanguageProvider extends LanguageProvider {
         add("buildinggadgets2.radialmenu.undo", "Undo");
         add("buildinggadgets2.radialmenu.bind", "Bind Inventory");
         add("buildinggadgets2.radialmenu.anchor", "Anchor");
+        add("buildinggadgets2.radialmenu.area_select", "Area Selection");
         add("buildinggadgets2.radialmenu.ae_copy", "Copy AE Settings");
         add("buildinggadgets2.radialmenu.copypastemenu", "Settings Menu");
         add("buildinggadgets2.radialmenu.raytracefluids", "Raytrace Fluids");
@@ -128,6 +145,16 @@ public class BG2LanguageProvider extends LanguageProvider {
         add("buildinggadgets2.messages.invalidblock", "Invalid Block");
         add("buildinggadgets2.messages.anchorcleared", "Anchor Cleared");
         add("buildinggadgets2.messages.anchorset", "Anchor Set to: ");
+        add("buildinggadgets2.messages.areaempty", "No blocks to replace in the selected area");
+        add("buildinggadgets2.messages.areanewset", "Replace with: %s");
+        add("buildinggadgets2.messages.areaoldset", "Block to replace: %s");
+        add("buildinggadgets2.messages.areapicka", "Area: right-click point A (Shift+right-click to cancel)");
+        add("buildinggadgets2.messages.areapickb", "Area: right-click point B (Shift+right-click to cancel)");
+        add("buildinggadgets2.messages.areapickcancel", "Selection cancelled");
+        add("buildinggadgets2.messages.areapicknew", "Area: right-click the block to replace with (Shift+right-click to cancel)");
+        add("buildinggadgets2.messages.areapickold", "Area: right-click the block to replace (Shift+right-click to cancel)");
+        add("buildinggadgets2.messages.areaposaset", "Area point A: %s");
+        add("buildinggadgets2.messages.areaposbset", "Area point B: %s");
         add("buildinggadgets2.messages.overwritecut", "Tool already has cut data stored - click again to OVERWRITE this data");
         add("buildinggadgets2.messages.copyblocks", "Copied %d blocks");
         add("buildinggadgets2.messages.cutblocks", "Cut %d blocks");

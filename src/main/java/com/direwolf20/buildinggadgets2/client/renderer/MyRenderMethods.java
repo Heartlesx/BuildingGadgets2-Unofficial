@@ -1,6 +1,7 @@
 package com.direwolf20.buildinggadgets2.client.renderer;
 
 import com.direwolf20.buildinggadgets2.util.GadgetNBT;
+import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -21,7 +22,10 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import java.awt.*;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static net.minecraft.client.renderer.RenderType.entityTranslucentCull;
 
@@ -140,6 +144,74 @@ public class MyRenderMethods {
 
         buffer.endBatch(OurRenderTypes.lines()); // @mcp: draw = finish
         matrix.popPose();
+    }
+
+    public static void renderVoxelOutline(PoseStack matrix, List<StatePos> positions, Color color) {
+        if (positions == null || positions.isEmpty()) return;
+        Set<BlockPos> cells = new HashSet<>();
+        for (StatePos entry : positions) cells.add(entry.pos);
+        Set<Edge> edges = new HashSet<>();
+        for (BlockPos pos : cells) {
+            for (int gy = pos.getY(); gy <= pos.getY() + 1; gy++) {
+                for (int gz = pos.getZ(); gz <= pos.getZ() + 1; gz++) {
+                    edges.add(new Edge(0, pos.getX(), gy, gz));
+                }
+            }
+            for (int gx = pos.getX(); gx <= pos.getX() + 1; gx++) {
+                for (int gz = pos.getZ(); gz <= pos.getZ() + 1; gz++) {
+                    edges.add(new Edge(1, gx, pos.getY(), gz));
+                }
+            }
+            for (int gx = pos.getX(); gx <= pos.getX() + 1; gx++) {
+                for (int gy = pos.getY(); gy <= pos.getY() + 1; gy++) {
+                    edges.add(new Edge(2, gx, gy, pos.getZ()));
+                }
+            }
+        }
+        MultiBufferSource.BufferSource buffer = Minecraft.getInstance().renderBuffers().bufferSource();
+        VertexConsumer builder = buffer.getBuffer(OurRenderTypes.XRAY_LINES);
+        matrix.pushPose();
+        Matrix4f matrix4f = matrix.last().pose();
+        Matrix3f matrix3f = matrix.last().normal();
+        int colorRGB = color.getRGB();
+        for (Edge edge : edges) {
+            if (!shouldDrawEdge(edge, cells)) continue;
+            int x = edge.x(), y = edge.y(), z = edge.z();
+            float nx = edge.axis() == 0 ? 1.0F : 0.0F;
+            float ny = edge.axis() == 1 ? 1.0F : 0.0F;
+            float nz = edge.axis() == 2 ? 1.0F : 0.0F;
+            builder.vertex(matrix4f, x, y, z).color(colorRGB).normal(matrix3f, nx, ny, nz).endVertex();
+            builder.vertex(matrix4f, x + nx, y + ny, z + nz).color(colorRGB).normal(matrix3f, nx, ny, nz).endVertex();
+        }
+        buffer.endBatch(OurRenderTypes.XRAY_LINES);
+        matrix.popPose();
+    }
+
+    private static boolean shouldDrawEdge(Edge edge, Set<BlockPos> cells) {
+        int x = edge.x(), y = edge.y(), z = edge.z();
+        boolean a, b, c, d;
+        if (edge.axis() == 0) {
+            a = cells.contains(new BlockPos(x, y - 1, z - 1));
+            b = cells.contains(new BlockPos(x, y, z - 1));
+            c = cells.contains(new BlockPos(x, y - 1, z));
+            d = cells.contains(new BlockPos(x, y, z));
+        } else if (edge.axis() == 1) {
+            a = cells.contains(new BlockPos(x - 1, y, z - 1));
+            b = cells.contains(new BlockPos(x, y, z - 1));
+            c = cells.contains(new BlockPos(x - 1, y, z));
+            d = cells.contains(new BlockPos(x, y, z));
+        } else {
+            a = cells.contains(new BlockPos(x - 1, y - 1, z));
+            b = cells.contains(new BlockPos(x, y - 1, z));
+            c = cells.contains(new BlockPos(x - 1, y, z));
+            d = cells.contains(new BlockPos(x, y, z));
+        }
+        int count = (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0) + (d ? 1 : 0);
+        if (count == 1 || count == 3) return true;
+        return count == 2 && ((a && d) || (b && c));
+    }
+
+    private record Edge(int axis, int x, int y, int z) {
     }
 
     public static void renderBoxSolid(Matrix4f matrix, VertexConsumer builder, BlockPos pos, float r, float g, float b, float alpha) {

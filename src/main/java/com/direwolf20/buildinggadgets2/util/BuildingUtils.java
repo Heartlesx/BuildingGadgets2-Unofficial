@@ -538,17 +538,17 @@ public class BuildingUtils {
         int dir = boundPos == null ? -1 : GadgetNBT.getToolValue(gadget, "binddirection");
         Direction direction = dir == -1 ? null : Direction.values()[dir];
         for (StatePos pos : blockPosList) {
-            BlockPos blockPos = pos.pos;
+            BlockPos blockPos = pos.pos.offset(lookingAt);
             if (!EventHelpers.mayExchange((ServerLevel)level, player, blockPos))
                 continue; //Chunk Protection like spawn and FTB Utils
-            if (level.getBlockState(blockPos.offset(lookingAt)).equals(pos.state))
+            if (level.getBlockState(blockPos).equals(pos.state))
                 continue; //No need to replace blocks if they already match!
-            if (!GadgetUtils.isValidBlockState(level.getBlockState(blockPos.offset(lookingAt)), level, blockPos))
+            if (!GadgetUtils.isValidBlockState(level.getBlockState(blockPos), level, blockPos))
                 continue;
-            if (gadget.getItem() instanceof GadgetBuilding && needItems && !pos.state.canSurvive(level, blockPos.offset(lookingAt)))
+            if (gadget.getItem() instanceof GadgetBuilding && needItems && !pos.state.canSurvive(level, blockPos))
                 continue;  //Don't do this validation for copy/paste
             if (pos.state.getFluidState().isEmpty()) { //Check for items
-                List<ItemStack> neededItems = getNeededItems(level, blockPos.offset(lookingAt), pos.state, player, findAESnapshot(aeData, pos.pos));
+                List<ItemStack> neededItems = getNeededItems(level, blockPos, pos.state, player, findAESnapshot(aeData, pos.pos));
                 if (!player.isCreative() && needItems && !pos.state.isAir()) { //Check if player has needed items before using energy -- a real check happens again in ServerTicks
                     if (!removeStacksFromInventory(player, neededItems, true, boundPos, direction))
                         continue; //Continue to the next position

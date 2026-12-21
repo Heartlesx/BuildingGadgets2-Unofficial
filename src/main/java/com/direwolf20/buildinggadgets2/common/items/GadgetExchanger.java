@@ -4,6 +4,8 @@ import com.direwolf20.buildinggadgets2.api.gadgets.GadgetTarget;
 import com.direwolf20.buildinggadgets2.common.blocks.RenderBlock;
 import com.direwolf20.buildinggadgets2.common.events.ServerBuildList;
 import com.direwolf20.buildinggadgets2.common.events.ServerTickHandler;
+import com.direwolf20.buildinggadgets2.common.network.PacketHandler;
+import com.direwolf20.buildinggadgets2.common.network.packets.PacketOpenAreaGUI;
 import com.direwolf20.buildinggadgets2.common.worlddata.BG2Data;
 import com.direwolf20.buildinggadgets2.integration.AE2CableBusHandler;
 import com.direwolf20.buildinggadgets2.integration.AE2Integration;
@@ -12,13 +14,17 @@ import com.direwolf20.buildinggadgets2.util.BuildingUtils;
 import com.direwolf20.buildinggadgets2.util.GadgetNBT;
 import com.direwolf20.buildinggadgets2.util.GadgetUtils;
 import com.direwolf20.buildinggadgets2.util.Styles;
+import com.direwolf20.buildinggadgets2.util.VectorHelper;
 import com.direwolf20.buildinggadgets2.util.context.ItemActionContext;
 import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
 import com.direwolf20.buildinggadgets2.util.modes.BaseMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +34,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -77,29 +84,139 @@ public class GadgetExchanger extends BaseGadget {
         }
     }
 
+    public static final String[] AREA_KEYS = {"areastart", "areaend", "areaoldstate", "areaoldcable", "blockstate", "ae2cable"};
+
+    public static void sendAreaSnapshot(ServerPlayer player, ItemStack gadget) {
+        CompoundTag full = gadget.getOrCreateTag();
+        CompoundTag snapshot = new CompoundTag();
+        for (String key : AREA_KEYS) {
+            if (full.contains(key)) snapshot.put(key, full.get(key).copy());
+        }
+        PacketHandler.sendTo(new PacketOpenAreaGUI(snapshot), player);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack gadget = player.getItemInHand(hand);
+        if (level.isClientSide()) {
+            return InteractionResultHolder.success(gadget);
+        }
+        String pick = GadgetNBT.getAreaPick(gadget);
+        if (pick.isEmpty()) {
+            return super.use(level, player, hand);
+        }
+
+        if (player.isShiftKeyDown()) {
+            GadgetNBT.setAreaPick(gadget, null);
+            player.displayClientMessage(Component.translatable("buildinggadgets2.messages.areapickcancel"), true);
+            sendAreaSnapshot((ServerPlayer) player, gadget);
+            return InteractionResultHolder.success(gadget);
+        }
+
+        BlockHitResult lookingAt = VectorHelper.getLookingAt(player, gadget);
+        BlockPos pos = lookingAt.getBlockPos();
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir() || state.getBlock() instanceof RenderBlock) {
+            player.displayClientMessage(Component.translatable("buildinggadgets2.messages.invalidblock"), true);
+            return InteractionResultHolder.success(gadget);
+        }
+
+        boolean validBlock = GadgetUtils.isValidBlockState(state, level, pos) && !(state.getBlock() instanceof RenderBlock);
+        String cableId = AE2Integration.isLoaded() ? AE2CableBusHandler.getCablePartId(level, pos) : null;
+        switch (pick) {
+            case "a" -> {
+                GadgetNBT.setAreaStartPos(gadget, pos);
+                player.displayClientMessage(Component.translatable("buildinggadgets2.messages.areaposaset", pos.toShortString()), true);
+            }
+            case "b" -> {
+                GadgetNBT.setAreaEndPos(gadget, pos);
+                player.displayClientMessage(Component.translatable("buildinggadgets2.messages.areaposbset", pos.toShortString()), true);
+            }
+            case "old" -> {
+                if (!validBlock) {
+                    player.displayClientMessage(Component.translatable("buildinggadgets2.messages.invalidblock"), true);
+                    return InteractionResultHolder.success(gadget);
+                }
+                GadgetNBT.setAreaOldBlockState(gadget, GadgetUtils.cleanBlockState(state));
+                GadgetNBT.setAreaOldCable(gadget, cableId);
+                Component name = cableId != null ? BuildingUtils.getAeCableStack(cableId).getHoverName() : state.getBlock().getName();
+                player.displayClientMessage(Component.translatable("buildinggadgets2.messages.areaoldset", name), true);
+            }
+            case "new" -> {
+                if (!validBlock) {
+                    player.displayClientMessage(Component.translatable("buildinggadgets2.messages.invalidblock"), true);
+                    return InteractionResultHolder.success(gadget);
+                }
+                GadgetUtils.setBlockState(gadget, state);
+                GadgetNBT.setAeCable(gadget, cableId);
+                Component name = cableId != null ? BuildingUtils.getAeCableStack(cableId).getHoverName() : state.getBlock().getName();
+                player.displayClientMessage(Component.translatable("buildinggadgets2.messages.areanewset", name), true);
+            }
+            default -> {
+            }
+        }
+
+        GadgetNBT.setAreaPick(gadget, null);
+        sendAreaSnapshot((ServerPlayer) player, gadget);
+        return InteractionResultHolder.success(gadget);
+    }
+
+    public void executeAreaExchange(ServerPlayer player, ItemStack gadget) {
+        BlockPos areaStart = GadgetNBT.getAreaStartPos(gadget);
+        BlockPos areaEnd = GadgetNBT.getAreaEndPos(gadget);
+        BlockState oldState = GadgetNBT.getAreaOldBlockState(gadget);
+        BlockState newState = GadgetNBT.getGadgetBlockState(gadget);
+        String oldCable = AE2Integration.isLoaded() ? GadgetNBT.getAreaOldCable(gadget) : null;
+        String newCable = AE2Integration.isLoaded() ? GadgetNBT.getAeCable(gadget) : null;
+        boolean hasOld = oldCable != null || !oldState.isAir();
+        boolean hasNew = newCable != null || !newState.isAir();
+        if (areaStart.equals(GadgetNBT.nullPos) || areaEnd.equals(GadgetNBT.nullPos)
+                || !hasOld || !hasNew || ((oldCable != null) != (newCable != null))) {
+            return;
+        }
+
+        BaseMode mode = GadgetNBT.getMode(gadget);
+        ArrayList<StatePos> buildList = mode.collectArea(player, gadget);
+        if (buildList.isEmpty()) {
+            if (!BaseMode.isAreaTooLarge(areaStart, areaEnd)) {
+                player.displayClientMessage(Component.translatable("buildinggadgets2.messages.areaempty"), true);
+            }
+            return;
+        }
+
+        UUID buildUUID;
+        if (oldCable != null) {
+            buildUUID = BuildingUtils.swapAeCables(player.level(), player, buildList, areaStart, gadget, oldCable, newCable);
+        } else {
+            buildUUID = BuildingUtils.exchange(player.level(), player, buildList, areaStart, gadget, true, true);
+        }
+        GadgetUtils.addToUndoList(player.level(), gadget, new ArrayList<>(), buildUUID);
+        GadgetNBT.clearAnchorPos(gadget);
+    }
+
     @Override
     InteractionResultHolder<ItemStack> onAction(ItemActionContext context) {
         var gadget = context.stack();
+        BlockPos hitPos = getHitPos(context);
 
         if (AE2Integration.isLoaded() && GadgetNBT.getAeCable(gadget) != null) {
-            return aeCableAction(context);
+            return aeCableAction(context, hitPos);
         }
 
         BlockState setState = GadgetNBT.getGadgetBlockState(gadget);
         if (setState.isAir()) return InteractionResultHolder.pass(gadget);
 
         var mode = GadgetNBT.getMode(gadget);
-        ArrayList<StatePos> buildList = mode.collect(context.hitResult().getDirection(), context.player(), getHitPos(context), setState);
+        ArrayList<StatePos> buildList = mode.collect(context.hitResult().getDirection(), context.player(), hitPos, setState);
 
-        UUID buildUUID = BuildingUtils.exchange(context.level(), context.player(), buildList, getHitPos(context), gadget, true, true);
+        UUID buildUUID = BuildingUtils.exchange(context.level(), context.player(), buildList, hitPos, gadget, true, true);
         GadgetUtils.addToUndoList(context.level(), gadget, new ArrayList<>(), buildUUID);
         GadgetNBT.clearAnchorPos(gadget);
         return InteractionResultHolder.success(gadget);
     }
 
-    private InteractionResultHolder<ItemStack> aeCableAction(ItemActionContext context) {
+    private InteractionResultHolder<ItemStack> aeCableAction(ItemActionContext context, BlockPos hitPos) {
         var gadget = context.stack();
-        BlockPos hitPos = getHitPos(context);
         String newCableId = GadgetNBT.getAeCable(gadget);
         String oldCableId = AE2CableBusHandler.getCablePartId(context.level(), hitPos);
         if (oldCableId == null) {

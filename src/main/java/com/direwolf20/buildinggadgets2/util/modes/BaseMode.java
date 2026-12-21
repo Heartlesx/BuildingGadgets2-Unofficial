@@ -12,11 +12,13 @@ import com.direwolf20.buildinggadgets2.util.VectorHelper;
 import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 
@@ -46,6 +48,69 @@ public abstract class BaseMode implements Comparable<BaseMode> {
             ArrayList<BlockPos> posList = GadgetNBT.getAnchorList(gadget);
             posList.forEach(e -> buildList.add(new StatePos(state, e)));
         }
+        return buildList;
+    }
+
+    public static long areaSize(BlockPos areaStart, BlockPos areaEnd) {
+        int maxSize = 100000;
+        long size = 1;
+        for (long dim : new long[]{
+                Math.abs((long) areaStart.getX() - areaEnd.getX()) + 1,
+                Math.abs((long) areaStart.getY() - areaEnd.getY()) + 1,
+                Math.abs((long) areaStart.getZ() - areaEnd.getZ()) + 1}) {
+            if (dim > maxSize || size > maxSize / dim) {
+                return maxSize + 1L;
+            }
+            size *= dim;
+        }
+        return size;
+    }
+
+    public static boolean isAreaTooLarge(BlockPos areaStart, BlockPos areaEnd) {
+        return areaSize(areaStart, areaEnd) > 100000;
+    }
+
+    public ArrayList<StatePos> collectArea(Player player, ItemStack gadget) {
+        ArrayList<StatePos> buildList = new ArrayList<>();
+        if (!player.mayBuild()) return buildList;
+        Level level = player.level();
+        BlockPos areaStart = GadgetNBT.getAreaStartPos(gadget);
+        BlockPos areaEnd = GadgetNBT.getAreaEndPos(gadget);
+        if (areaStart.equals(GadgetNBT.nullPos) || areaEnd.equals(GadgetNBT.nullPos)) return buildList;
+        BlockState oldState = GadgetNBT.getAreaOldBlockState(gadget);
+        BlockState newState = GadgetNBT.getGadgetBlockState(gadget);
+        String oldCable = AE2Integration.isLoaded() ? GadgetNBT.getAreaOldCable(gadget) : null;
+        String newCable = AE2Integration.isLoaded() ? GadgetNBT.getAeCable(gadget) : null;
+        boolean aeCableMode = oldCable != null;
+        if (aeCableMode) {
+            if (newCable == null) return buildList;
+        } else {
+            if (oldState.isAir() || newState.isAir() || newCable != null) return buildList;
+        }
+        if (isAreaTooLarge(areaStart, areaEnd)) {
+            if (!level.isClientSide) {
+                player.displayClientMessage(Component.translatable("buildinggadgets2.messages.areatoolarge", 100000, areaSize(areaStart, areaEnd)), false);
+            }
+            return buildList;
+        }
+        boolean affectTiles = GadgetNBT.getSetting(gadget, "affecttiles");
+        AABB area = new AABB(areaStart, areaEnd);
+        BlockPos.betweenClosedStream(area).map(BlockPos::immutable).forEach(pos -> {
+            if (pos.getY() >= level.getMaxBuildHeight() || pos.getY() < level.getMinBuildHeight()) return;
+            BlockState posState = level.getBlockState(pos);
+            if (posState.isAir()) return;
+            if (aeCableMode) {
+                String posCable = AE2CableBusHandler.getCablePartId(level, pos);
+                if (posCable == null || !posCable.equals(oldCable) || posCable.equals(newCable)) return;
+            } else {
+                if (!GadgetUtils.isValidBlockState(posState, level, pos)) return;
+                if (posState.hasBlockEntity() && !affectTiles) return;
+                if (posState.getBlock() != oldState.getBlock()) return;
+            }
+            if (!newState.canSurvive(level, pos)) return;
+            if (!level.mayInteract(player, pos)) return;
+            buildList.add(new StatePos(newState, pos.subtract(areaStart)));
+        });
         return buildList;
     }
 

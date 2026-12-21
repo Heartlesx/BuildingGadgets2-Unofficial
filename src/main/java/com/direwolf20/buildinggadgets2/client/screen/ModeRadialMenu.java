@@ -135,6 +135,17 @@ public class ModeRadialMenu extends Screen {
                 return GadgetNBT.getSetting(tool, "affecttiles");
             });
             this.addRenderableWidget(affectTiles);
+
+            PositionedIconActionable areaSelect = new PositionedIconActionable(Component.translatable("buildinggadgets2.radialmenu.area_select"), "area_select", ScreenPosition.RIGHT, false, send -> {
+                if (send) {
+                    PacketHandler.sendToServer(new PacketAreaAction(""));
+                    getMinecraft().setScreen(new AreaExchangeGUI(tool));
+                }
+
+                return true;
+            });
+            areaSelect.setIconText("选区");
+            this.addRenderableWidget(areaSelect);
         }
 
         //Cut Paste Gadget Only

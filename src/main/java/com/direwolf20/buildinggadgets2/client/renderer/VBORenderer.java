@@ -74,6 +74,7 @@ public class VBORenderer {
     //Start rendering - this is the most expensive part, so we render it, then cache it, and draw it over and over (much cheaper)
     public static void buildRender(RenderLevelStageEvent evt, Player player, ItemStack gadget) {
         BlockHitResult lookingAt = VectorHelper.getLookingAt(player, gadget);
+        boolean areaSelection = gadget.getItem() instanceof GadgetExchanger && hasAreaSelection(gadget);
         BlockPos anchorPos = GadgetNBT.getAnchorPos(gadget);
         BlockPos renderPos = anchorPos.equals(GadgetNBT.nullPos) ? lookingAt.getBlockPos() : anchorPos;
         BaseMode mode = GadgetNBT.getMode(gadget);
@@ -82,6 +83,10 @@ public class VBORenderer {
         if (boundTo != null && boundTo.levelKey.equals(player.level().dimension()))
             drawBoundBox(evt.getPoseStack(), boundTo.blockPos);
 
+        if (areaSelection) {
+            drawAreaBox(evt.getPoseStack(), gadget);
+            return;
+        }
 
         if (gadget.getItem() instanceof GadgetCopyPaste || gadget.getItem() instanceof GadgetCutPaste) {
             renderPos = renderPos.above();
@@ -213,6 +218,20 @@ public class VBORenderer {
         matrix.popPose();
     }
 
+    private static boolean hasAreaSelection(ItemStack gadget) {
+        return !GadgetNBT.getAreaStartPos(gadget).equals(GadgetNBT.nullPos) && !GadgetNBT.getAreaEndPos(gadget).equals(GadgetNBT.nullPos);
+    }
+
+    public static void drawAreaBox(PoseStack matrix, ItemStack gadget) {
+        Vec3 projectedView = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        matrix.pushPose();
+        matrix.translate(-projectedView.x(), -projectedView.y(), -projectedView.z());
+        BlockPos start = GadgetNBT.getAreaStartPos(gadget);
+        BlockPos end = GadgetNBT.getAreaEndPos(gadget);
+        MyRenderMethods.renderCopy(matrix, start, end, Color.GREEN);
+        matrix.popPose();
+    }
+
     public static void drawBoundBox(PoseStack matrix, BlockPos blockPos) {
         Vec3 projectedView = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         matrix.pushPose();
@@ -220,6 +239,23 @@ public class VBORenderer {
         Color color = Color.BLUE;
         MyRenderMethods.renderCopy(matrix, blockPos, blockPos, color);
         matrix.popPose();
+    }
+
+    private static void drawAreaSelectionPreview(RenderLevelStageEvent evt, Player player, ItemStack gadget) {
+        BlockPos areaStart = GadgetNBT.getAreaStartPos(gadget);
+        var mode = GadgetNBT.getMode(gadget);
+        ArrayList<StatePos> buildList = mode.collectArea(player, gadget);
+        if (buildList.isEmpty()) return;
+        Vec3 projectedView = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        PoseStack matrix = evt.getPoseStack();
+        matrix.pushPose();
+        matrix.translate(-projectedView.x(), -projectedView.y(), -projectedView.z());
+        matrix.translate(areaStart.getX(), areaStart.getY(), areaStart.getZ());
+        MyRenderMethods.renderVoxelOutline(matrix, buildList, Color.RED);
+        matrix.popPose();
+        if (AE2Integration.isLoaded() && GadgetNBT.getAreaOldCable(gadget) != null) {
+            drawAeCablePreview(evt.getPoseStack(), player, gadget, areaStart, projectedView, buildList);
+        }
     }
 
     private static void drawAeCablePreview(PoseStack matrix, Player player, ItemStack gadget, BlockPos renderPos, Vec3 projectedView, ArrayList<StatePos> buildList) {
@@ -277,6 +313,10 @@ public class VBORenderer {
 
     //Draw what we've cached
     public static void drawRender(RenderLevelStageEvent evt, Player player, ItemStack gadget) {
+        if (gadget.getItem() instanceof GadgetExchanger && hasAreaSelection(gadget)) {
+            drawAreaSelectionPreview(evt, player, gadget);
+            return;
+        }
         if (vertexBuffers == null || statePosCache == null) {
             return;
         }
