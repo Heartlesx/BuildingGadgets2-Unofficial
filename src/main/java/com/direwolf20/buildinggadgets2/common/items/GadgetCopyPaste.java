@@ -8,6 +8,7 @@ import com.direwolf20.buildinggadgets2.setup.Config;
 import com.direwolf20.buildinggadgets2.util.BuildingUtils;
 import com.direwolf20.buildinggadgets2.util.GadgetNBT;
 import com.direwolf20.buildinggadgets2.util.GadgetUtils;
+import com.direwolf20.buildinggadgets2.util.TileDataUtils;
 import com.direwolf20.buildinggadgets2.util.context.ItemActionContext;
 import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
 import com.direwolf20.buildinggadgets2.util.datatypes.TagPos;
@@ -84,12 +85,13 @@ public class GadgetCopyPaste extends BaseGadget {
             BG2Data bg2Data = BG2Data.get(Objects.requireNonNull(context.player().level().getServer()).overworld());
             ArrayList<StatePos> buildList = bg2Data.getCopyPasteList(uuid, false);
             ArrayList<TagPos> aeData = GadgetNBT.getAeCopy(gadget) ? bg2Data.peekAEMap(uuid) : null;
+            ArrayList<TagPos> teData = bg2Data.peekTEMap(uuid);
             UUID buildUUID;
             boolean replace = GadgetNBT.getPasteReplace(gadget);
             if (!replace)
-                buildUUID = BuildingUtils.build(context.level(), context.player(), buildList, getHitPos(context).above().offset(GadgetNBT.getRelativePaste(gadget)), gadget, true, aeData);
+                buildUUID = BuildingUtils.build(context.level(), context.player(), buildList, getHitPos(context).above().offset(GadgetNBT.getRelativePaste(gadget)), gadget, true, aeData, teData);
             else
-                buildUUID = BuildingUtils.exchange(context.level(), context.player(), buildList, getHitPos(context).above().offset(GadgetNBT.getRelativePaste(gadget)), gadget, true, false, aeData);
+                buildUUID = BuildingUtils.exchange(context.level(), context.player(), buildList, getHitPos(context).above().offset(GadgetNBT.getRelativePaste(gadget)), gadget, true, false, aeData, teData);
 
             GadgetUtils.addToUndoList(context.level(), gadget, new ArrayList<>(), buildUUID);
             //GadgetNBT.clearAnchorPos(gadget);
@@ -127,6 +129,7 @@ public class GadgetCopyPaste extends BaseGadget {
         GadgetNBT.setCopyUUID(gadget); //This UUID will be used to determine if the copy/paste we are rendering from the cache is old or not.
         BG2Data bg2Data = BG2Data.get(Objects.requireNonNull(context.player().level().getServer()).overworld());
         bg2Data.addToCopyPaste(uuid, buildList);
+        bg2Data.addToTEMap(uuid, TileDataUtils.captureCopySettings(context.level(), GadgetNBT.getCopyStartPos(gadget), buildList));
         if (AE2Integration.isLoaded()) {
             bg2Data.addToAEMap(uuid, AE2CableBusHandler.captureArea(context.level(), GadgetNBT.getCopyStartPos(gadget), buildList));
         }

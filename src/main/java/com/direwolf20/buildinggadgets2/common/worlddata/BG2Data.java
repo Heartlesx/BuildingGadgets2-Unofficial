@@ -114,6 +114,7 @@ public class BG2Data extends SavedData {
     public void addToCopyPaste(UUID uuid, ArrayList<StatePos> list) {
         copyPasteLookup.put(uuid, list);
         aeMap.remove(uuid); //AE2 data is only valid for the copy it was captured with
+        teMap.remove(uuid); //Tile entity data is only valid for the copy it was captured with
         this.setDirty();
     }
 

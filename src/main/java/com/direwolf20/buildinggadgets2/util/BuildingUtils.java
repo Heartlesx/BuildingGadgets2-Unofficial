@@ -482,6 +482,10 @@ public class BuildingUtils {
     }
 
     public static UUID build(Level level, Player player, ArrayList<StatePos> blockPosList, BlockPos lookingAt, ItemStack gadget, boolean needItems, ArrayList<TagPos> aeData) {
+        return build(level, player, blockPosList, lookingAt, gadget, needItems, aeData, null);
+    }
+
+    public static UUID build(Level level, Player player, ArrayList<StatePos> blockPosList, BlockPos lookingAt, ItemStack gadget, boolean needItems, ArrayList<TagPos> aeData, ArrayList<TagPos> teData) {
         UUID buildUUID = UUID.randomUUID();
         FakeRenderingWorld fakeRenderingWorld = new FakeRenderingWorld(level, blockPosList, lookingAt);
         DimBlockPos boundPos = GadgetNBT.getBoundPos(gadget);
@@ -524,6 +528,8 @@ public class BuildingUtils {
         }
         if (aeData != null && !aeData.isEmpty())
             ServerTickHandler.addAEData(buildUUID, aeData);
+        if (teData != null && !teData.isEmpty())
+            ServerTickHandler.addCopyTEData(buildUUID, teData);
         return buildUUID;
     }
 
@@ -532,6 +538,10 @@ public class BuildingUtils {
     }
 
     public static UUID exchange(Level level, Player player, ArrayList<StatePos> blockPosList, BlockPos lookingAt, ItemStack gadget, boolean needItems, boolean returnItems, ArrayList<TagPos> aeData) {
+        return exchange(level, player, blockPosList, lookingAt, gadget, needItems, returnItems, aeData, null);
+    }
+
+    public static UUID exchange(Level level, Player player, ArrayList<StatePos> blockPosList, BlockPos lookingAt, ItemStack gadget, boolean needItems, boolean returnItems, ArrayList<TagPos> aeData, ArrayList<TagPos> teData) {
         UUID buildUUID = UUID.randomUUID();
         FakeRenderingWorld fakeRenderingWorld = new FakeRenderingWorld(level, blockPosList, lookingAt);
         DimBlockPos boundPos = GadgetNBT.getBoundPos(gadget);
@@ -575,6 +585,8 @@ public class BuildingUtils {
         }
         if (aeData != null && !aeData.isEmpty())
             ServerTickHandler.addAEData(buildUUID, aeData);
+        if (teData != null && !teData.isEmpty())
+            ServerTickHandler.addCopyTEData(buildUUID, teData);
         return buildUUID;
     }
 

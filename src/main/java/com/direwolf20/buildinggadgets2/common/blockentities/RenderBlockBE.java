@@ -6,6 +6,7 @@ import com.direwolf20.buildinggadgets2.integration.AE2CableBusHandler;
 import com.direwolf20.buildinggadgets2.integration.AE2Integration;
 import com.direwolf20.buildinggadgets2.setup.Registration;
 import com.direwolf20.buildinggadgets2.util.GadgetUtils;
+import com.direwolf20.buildinggadgets2.util.TileDataUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -183,10 +184,14 @@ public class RenderBlockBE extends BlockEntity {
         level.setBlockAndUpdate(this.getBlockPos(), adjustedState);
         if (blockEntityData != null) {
             BlockEntity newBE = level.getBlockEntity(this.getBlockPos());
+            boolean gtceu = TileDataUtils.isGTCEu(adjustedState);
             try {
+                if (gtceu) newBE.setRemoved();
                 newBE.load(blockEntityData);
             } catch (Exception e) {
                 System.out.println("Failed to restore tile data for block at: " + this.getBlockPos() + " with NBT: " + blockEntityData + ". Consider adding it to the blacklist");
+            } finally {
+                if (gtceu) TileDataUtils.refreshAfterRestore(level, this.getBlockPos(), adjustedState, newBE);
             }
         }
         if (aeData != null && AE2Integration.isLoaded()) {

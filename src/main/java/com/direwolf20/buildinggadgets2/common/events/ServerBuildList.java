@@ -26,6 +26,7 @@ public class ServerBuildList {
     public Level level;
     public ArrayList<StatePos> statePosList;
     public ArrayList<TagPos> teData;
+    public boolean copyTeData; // true when teData holds copy-pasted settings; false for cut-paste data
     public ArrayList<TagPos> aeData;
     public byte renderType;
     public UUID playerUUID;
@@ -89,6 +90,15 @@ public class ServerBuildList {
             }
         }
         return compoundTag;
+    }
+
+    public CompoundTag peekTagForPos(BlockPos pos) {
+        if (teData == null || teData.isEmpty()) return new CompoundTag();
+        BlockPos blockPos = pos.subtract(lookingAt);
+        for (TagPos data : teData) {
+            if (data.pos.equals(blockPos)) return data.tag;
+        }
+        return new CompoundTag();
     }
 
     public CompoundTag getAESnapshotForPos(BlockPos relPos) {
