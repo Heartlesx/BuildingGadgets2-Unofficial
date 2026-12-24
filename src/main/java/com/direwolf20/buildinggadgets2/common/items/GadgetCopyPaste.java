@@ -76,6 +76,9 @@ public class GadgetCopyPaste extends BaseGadget {
     InteractionResultHolder<ItemStack> onAction(ItemActionContext context) {
         var gadget = context.stack();
 
+        if (AE2Integration.isLoaded() && com.direwolf20.buildinggadgets2.orders.Planner.paste(context))
+            return InteractionResultHolder.success(gadget);
+
         var mode = GadgetNBT.getMode(gadget);
         if (mode.getId().getPath().equals("copy")) {
             GadgetNBT.setCopyStartPos(gadget, context.pos());
@@ -84,7 +87,8 @@ public class GadgetCopyPaste extends BaseGadget {
             UUID uuid = GadgetNBT.getUUID(gadget);
             BG2Data bg2Data = BG2Data.get(Objects.requireNonNull(context.player().level().getServer()).overworld());
             ArrayList<StatePos> buildList = bg2Data.getCopyPasteList(uuid, false);
-            ArrayList<TagPos> aeData = GadgetNBT.getAeCopy(gadget) ? bg2Data.peekAEMap(uuid) : null;
+            ArrayList<TagPos> aeData = AE2Integration.isLoaded()
+                    ? AE2CableBusHandler.forPaste(bg2Data.peekAEMap(uuid), GadgetNBT.getAeCopy(gadget)) : null;
             ArrayList<TagPos> teData = bg2Data.peekTEMap(uuid);
             UUID buildUUID;
             boolean replace = GadgetNBT.getPasteReplace(gadget);

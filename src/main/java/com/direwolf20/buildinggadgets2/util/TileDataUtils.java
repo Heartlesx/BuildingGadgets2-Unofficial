@@ -17,7 +17,17 @@ public class TileDataUtils {
     private static final String GTCEU_NAMESPACE = "gtceu";
 
     public static boolean isGTCEu(BlockState state) {
-        return BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(GTCEU_NAMESPACE);
+        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        if (id.getNamespace().equals(GTCEU_NAMESPACE)) return true;
+        if (!id.getNamespace().equals("gtmutils")) return false;
+        return switch (id.getPath()) {
+            case "expanded_me_pattern_buffer", "expanded_me_pattern_buffer_proxy",
+                    "me_tag_stocking_input_bus", "me_tag_stocking_input_hatch",
+                    "me_enlarged_stocking_input_bus", "me_enlarged_stocking_input_hatch",
+                    "me_enlarged_tag_stocking_input_bus", "me_enlarged_tag_stocking_input_hatch",
+                    "sterile_cleaning_maintenance_hatch" -> true;
+            default -> false;
+        };
     }
 
     public static ArrayList<TagPos> captureCopySettings(Level level, BlockPos copyStart, ArrayList<StatePos> buildList) {
@@ -42,7 +52,15 @@ public class TileDataUtils {
         return teData;
     }
 
-    private static void cleanGTCEuSettingsForCopy(CompoundTag tag) {
+    public static void cleanGTCEuSettingsForCopy(CompoundTag tag) {
+        // ME output queues and pattern buffer contents are real resources.
+        tag.remove("internalBuffer");
+        tag.remove("patternInventory");
+        tag.remove("shareInventory");
+        tag.remove("shareTank");
+        tag.remove("internalInventory");
+        tag.remove("proxies"); // The proxy retains bufferPos and registers itself on load.
+
         // Physical attachments, ownership, grid connection and runtime state - not copied
         tag.remove("renderState");
         tag.remove("cover");

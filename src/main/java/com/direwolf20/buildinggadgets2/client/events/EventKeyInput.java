@@ -4,6 +4,11 @@ import com.direwolf20.buildinggadgets2.BuildingGadgets2;
 import com.direwolf20.buildinggadgets2.client.KeyBindings;
 import com.direwolf20.buildinggadgets2.client.screen.DestructionGUI;
 import com.direwolf20.buildinggadgets2.client.screen.ModeRadialMenu;
+import com.direwolf20.buildinggadgets2.client.screen.OrderScreen;
+import com.direwolf20.buildinggadgets2.common.items.GadgetCopyPaste;
+import com.direwolf20.buildinggadgets2.orders.OrderPackets;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import com.direwolf20.buildinggadgets2.common.items.BaseGadget;
 import com.direwolf20.buildinggadgets2.common.items.GadgetDestruction;
 import com.direwolf20.buildinggadgets2.common.network.PacketHandler;
@@ -23,12 +28,44 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
 @EventBusSubscriber(modid = BuildingGadgets2.MODID, value = Dist.CLIENT)
 public class EventKeyInput {
+    private static boolean removing;
+
+    private static boolean planning(ItemStack tool) {
+        return tool.getItem() instanceof GadgetCopyPaste && GadgetNBT.getSetting(tool, "bg2_plan")
+                && GadgetNBT.getMode(tool).getId().getPath().equals("paste");
+    }
+
+    @SubscribeEvent
+    public static void usePlan(InputEvent.InteractionKeyMappingTriggered event) {
+        var player = Minecraft.getInstance().player;
+        if (!event.isUseItem() || player == null) return;
+        var tool = player.getItemInHand(event.getHand());
+        if (!planning(tool) || !OrderScreen.deleting(player, tool)) return;
+        event.setCanceled(true);
+        event.setSwingHand(false);
+        if (removing) return;
+        removing = true;
+        var box = OrderScreen.target(player, tool);
+        if (box != null && !box.getBoolean("building"))
+            PacketHandler.sendToServer(new OrderPackets.Request(OrderPackets.Action.AIM_REMOVE,
+                    GadgetNBT.getUUID(tool), 0, box.getUUID("id")));
+    }
+
+    @SubscribeEvent
+    public static void drawPlanHud(RenderGuiEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui || mc.screen != null) return;
+        var tool = BaseGadget.getGadget(mc.player);
+        if (planning(tool)) OrderScreen.hud(event.getGuiGraphics(), mc.player, tool);
+    }
 
     @SubscribeEvent
     public static void handleEventInput(ClientTickEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || event.phase == Phase.START)
             return;
+
+        if (!mc.options.keyUse.isDown()) removing = false;
 
         /*if (KeyBindings.materialList.consumeClick()) {
             GuiMod.MATERIAL_LIST.openScreen(mc.player);

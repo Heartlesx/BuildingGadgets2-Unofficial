@@ -136,6 +136,44 @@ public class AE2CableBusHandler {
         return snapshot;
     }
 
+    public static ArrayList<TagPos> forPaste(List<TagPos> source, boolean copySettings) {
+        var result = new ArrayList<TagPos>();
+        if (source == null) return result;
+        for (var entry : source) {
+            var snapshot = entry.tag.copy();
+            if (!copySettings) clearSettings(snapshot);
+            result.add(new TagPos(snapshot, entry.pos));
+        }
+        return result;
+    }
+
+    private static void clearSettings(CompoundTag snapshot) {
+        for (Tag part : snapshot.getList(PARTS, Tag.TAG_COMPOUND))
+            ((CompoundTag)part).remove(SETTINGS);
+    }
+
+    public static boolean sameHardware(CompoundTag expected, CompoundTag actual) {
+        var left = expected.copy();
+        var right = actual.copy();
+        clearSettings(left);
+        clearSettings(right);
+        // Rotating a blueprint changes side names without reordering the NBT lists.
+        for (var key : List.of(PARTS, FACADES)) {
+            var a = left.getList(key, Tag.TAG_COMPOUND);
+            var b = right.getList(key, Tag.TAG_COMPOUND);
+            if (a.size() != b.size() || !a.containsAll(b)) return false;
+        }
+        return left.getString(CABLE).equals(right.getString(CABLE));
+    }
+
+    public static boolean hasMaterials(CompoundTag snapshot) {
+        if (snapshot == null) return false;
+        int components = snapshot.getList(PARTS, Tag.TAG_COMPOUND).size()
+                + snapshot.getList(FACADES, Tag.TAG_COMPOUND).size();
+        if (!snapshot.getString(CABLE).isEmpty()) components++;
+        return components > 0 && getPlaceItems(snapshot).size() == components;
+    }
+
     public static boolean apply(Level level, BlockPos pos, CompoundTag snapshot, Player player) {
         BlockEntity be = level.getBlockEntity(pos);
         if (!(be instanceof CableBusBlockEntity cableBus)) return false;

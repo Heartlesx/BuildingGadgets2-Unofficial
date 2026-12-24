@@ -1,6 +1,7 @@
 package com.direwolf20.buildinggadgets2.common.events;
 
 import com.direwolf20.buildinggadgets2.util.DimBlockPos;
+import com.direwolf20.buildinggadgets2.util.TileDataUtils;
 import com.direwolf20.buildinggadgets2.util.datatypes.StatePos;
 import com.direwolf20.buildinggadgets2.util.datatypes.TagPos;
 import net.minecraft.core.BlockPos;
@@ -33,6 +34,7 @@ public class ServerBuildList {
     public int originalSize;
     public ArrayList<StatePos> actuallyBuildList = new ArrayList<>();
     public boolean needItems;
+    public boolean prepaid;
     public boolean returnItems;
     public ItemStack gadget;
     public UUID buildUUID;
@@ -96,7 +98,12 @@ public class ServerBuildList {
         if (teData == null || teData.isEmpty()) return new CompoundTag();
         BlockPos blockPos = pos.subtract(lookingAt);
         for (TagPos data : teData) {
-            if (data.pos.equals(blockPos)) return data.tag;
+            if (data.pos.equals(blockPos)) {
+                // Older copies and saved plans may still contain ME output queues.
+                CompoundTag settings = data.tag.copy();
+                TileDataUtils.cleanGTCEuSettingsForCopy(settings);
+                return settings;
+            }
         }
         return new CompoundTag();
     }

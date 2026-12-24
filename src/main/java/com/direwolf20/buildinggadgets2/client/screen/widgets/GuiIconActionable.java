@@ -107,6 +107,7 @@ public class GuiIconActionable extends Button {
         if (iconText != null) {
             int textWidth = Minecraft.getInstance().font.width(iconText);
             int textColor = (Math.round(alpha * 255) << 24) | (activeColor.getRGB() & 0xFFFFFF);
+            if (!active) textColor = 0xff888888;
             guiGraphics.drawString(Minecraft.getInstance().font, iconText, getX() + (width - textWidth) / 2, getY() + (height - 8) / 2, textColor, true);
         } else {
             RenderSystem.setShaderTexture(0, selected ? selectedTexture : deselectedTexture);

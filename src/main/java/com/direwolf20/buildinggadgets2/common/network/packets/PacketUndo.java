@@ -33,6 +33,8 @@ public class PacketUndo {
                 return;
             }
 
+            if (com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()
+                    && com.direwolf20.buildinggadgets2.orders.Planner.undo(sender, gadget)) return;
             actualGadget.undo(sender.level(), sender, gadget);
         });
 

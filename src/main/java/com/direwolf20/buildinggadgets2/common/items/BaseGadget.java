@@ -129,7 +129,10 @@ public abstract class BaseGadget extends Item {
             return InteractionResultHolder.success(gadget);
 
         BlockHitResult lookingAt = VectorHelper.getLookingAt(player, gadget);
-        if (level.getBlockState(lookingAt.getBlockPos()).isAir() && GadgetNBT.getAnchorPos(gadget).equals(GadgetNBT.nullPos))
+        if (level.getBlockState(lookingAt.getBlockPos()).isAir() && GadgetNBT.getAnchorPos(gadget).equals(GadgetNBT.nullPos)
+                && !(this instanceof GadgetCopyPaste && !player.isShiftKeyDown()
+                && com.direwolf20.buildinggadgets2.integration.AE2Integration.isLoaded()
+                && com.direwolf20.buildinggadgets2.orders.Planner.targetsBox(player, gadget)))
             return InteractionResultHolder.success(gadget);
         ItemActionContext context = new ItemActionContext(lookingAt.getBlockPos(), lookingAt, player, level, hand, gadget);
 

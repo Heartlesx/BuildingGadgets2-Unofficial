@@ -229,6 +229,7 @@ jar {
     manifest {
         attributes([
                 "Specification-Title"     : "buildinggadgets2",
+                "MixinConfigs"            : "buildinggadgets2.orders.mixins.json",
                 "Specification-Vendor"    : "direwolf20",
                 "Specification-Version"   : "1", // We are version 1 of ourselves
                 "Implementation-Title"    : project.name,

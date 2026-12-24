@@ -1,6 +1,7 @@
 package com.direwolf20.buildinggadgets2.common.network;
 
 import com.direwolf20.buildinggadgets2.BuildingGadgets2;
+import com.direwolf20.buildinggadgets2.orders.OrderPackets;
 import com.direwolf20.buildinggadgets2.common.network.packets.*;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +15,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class PacketHandler {
-    private static final String PROTOCOL_VERSION = Integer.toString(3);
+    private static final String PROTOCOL_VERSION = Integer.toString(5);
     private static short index = 0;
 
     public static final SimpleChannel HANDLER = NetworkRegistry.ChannelBuilder
@@ -49,6 +50,12 @@ public class PacketHandler {
         HANDLER.registerMessage(id++, PacketSendCopyData.class, PacketSendCopyData::encode, PacketSendCopyData::decode, PacketSendCopyData.Handler::handle);
         HANDLER.registerMessage(id++, PacketRefreshAeCableRender.class, PacketRefreshAeCableRender::encode, PacketRefreshAeCableRender::decode, PacketRefreshAeCableRender.Handler::handle);
         HANDLER.registerMessage(id++, PacketOpenAreaGUI.class, PacketOpenAreaGUI::encode, PacketOpenAreaGUI::decode, PacketOpenAreaGUI.Handler::handle);
+        HANDLER.messageBuilder(OrderPackets.Request.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(OrderPackets.Request::encode).decoder(OrderPackets.Request::new)
+                .consumerNetworkThread(OrderPackets.Request::handle).add();
+        HANDLER.messageBuilder(OrderPackets.Update.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(OrderPackets.Update::encode).decoder(OrderPackets.Update::new)
+                .consumerNetworkThread(OrderPackets.Update::handle).add();
 
     }
 

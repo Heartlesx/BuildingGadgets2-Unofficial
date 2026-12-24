@@ -313,6 +313,12 @@ public class VBORenderer {
 
     //Draw what we've cached
     public static void drawRender(RenderLevelStageEvent evt, Player player, ItemStack gadget) {
+        if (gadget.getItem() instanceof GadgetCopyPaste && AE2Integration.isLoaded()
+                && GadgetNBT.getMode(gadget).getId().getPath().equals("paste")) {
+            com.direwolf20.buildinggadgets2.client.screen.OrderScreen.drawPlans(evt, player, gadget);
+            if (com.direwolf20.buildinggadgets2.client.screen.OrderScreen.deleting(player, gadget)
+                    || Minecraft.getInstance().screen instanceof com.direwolf20.buildinggadgets2.client.screen.PlanScreen) return;
+        }
         if (gadget.getItem() instanceof GadgetExchanger && hasAreaSelection(gadget)) {
             drawAreaSelectionPreview(evt, player, gadget);
             return;

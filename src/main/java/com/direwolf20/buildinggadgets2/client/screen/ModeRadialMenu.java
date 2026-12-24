@@ -16,6 +16,7 @@ import com.direwolf20.buildinggadgets2.common.items.*;
 import com.direwolf20.buildinggadgets2.common.network.PacketHandler;
 import com.direwolf20.buildinggadgets2.common.network.packets.*;
 import com.direwolf20.buildinggadgets2.integration.AE2Integration;
+import com.direwolf20.buildinggadgets2.orders.OrderPackets.Action;
 import com.direwolf20.buildinggadgets2.setup.Registration;
 import com.direwolf20.buildinggadgets2.util.GadgetNBT;
 import com.direwolf20.buildinggadgets2.util.modes.BaseMode;
@@ -97,6 +98,8 @@ public class ModeRadialMenu extends Screen {
             return;
         }
         this.conditionalButtons.clear();
+        lastPlanning = GadgetNBT.getSetting(tool, "bg2_plan");
+        lastCount = tool.getOrCreateTag().getInt("bg2_count");
 
         Button rayTrace = new PositionedIconActionable(Component.translatable("buildinggadgets2.radialmenu.raytracefluids"), "raytrace_fluid", ScreenPosition.RIGHT, send -> {
             if (send)
@@ -192,6 +195,18 @@ public class ModeRadialMenu extends Screen {
                 });
                 aeCopy.setIconText("AE2");
                 addRenderableWidget(aeCopy);
+                boolean planning = GadgetNBT.getSetting(tool, "bg2_plan");
+                var supply = addOrderButton(tool, "补单", planning ? "累计期间暂停自动补单" : "自动补单 · 右键批量备料",
+                        "bg2_supply", Action.AUTO, Action.BATCH);
+                supply.active = !planning;
+                if (planning) supply.setSelected(false);
+                addOrderButton(tool, "累计", "切换累计 · 右键管理规划", "bg2_plan", Action.PLAN, Action.PLANS);
+                int count = tool.getOrCreateTag().getInt("bg2_count");
+                if (planning) addOrderButton(tool, "撤回", "撤回最后一组待提交规划", null, Action.UNDO, null);
+                if (count > 0) {
+                    addOrderButton(tool, "清空", "再次点击确认清空待提交规划", null, Action.CLEAR, null);
+                    addOrderButton(tool, "下单", "提交 " + count + " 组", null, Action.SUBMIT, null);
+                }
             }
         }
 
@@ -288,11 +303,38 @@ public class ModeRadialMenu extends Screen {
         this.updateButtons();
     }
 
+    private boolean lastPlanning;
+    private int lastCount;
+
+    private PositionedIconActionable addOrderButton(ItemStack tool, String title, String hint, String setting, Action left, Action right) {
+        var button = new PositionedIconActionable(Component.literal(hint), "ae_copy", ScreenPosition.RIGHT, setting != null, send -> {
+            if (send) OrderScreen.request(tool, left);
+            return setting != null && GadgetNBT.getSetting(tool, setting);
+        }) {
+            @Override
+            public boolean mouseClicked(double x, double y, int mouseButton) {
+                if (active && right != null && mouseButton == 1 && isMouseOver(x, y)) {
+                    OrderScreen.request(tool, right);
+                    return true;
+                }
+                return super.mouseClicked(x, y, mouseButton);
+            }
+        };
+        button.setIconText(title);
+        return addRenderableWidget(button);
+    }
+
     private void updateButtons() {
         int buttonSize = 24;
         int paddingBetweenButtonsY = 10;
         int yPosLeft = height / 4;
         int yPosRight = height / 4;
+        long rows = children().stream().filter(w -> w instanceof PositionedIconActionable b
+                && b.visible && b.position == ScreenPosition.RIGHT).count();
+        int step = Math.min(34, (height - 6) / Math.max(1, (int)rows));
+        if (getGadget().getItem() instanceof GadgetCopyPaste && AE2Integration.isLoaded())
+            yPosRight = (height - (int)rows * step) / 2 - step;
+        else step = 34;
 
         for (GuiEventListener widget : children()) {
             if (!(widget instanceof PositionedIconActionable button))
@@ -303,9 +345,9 @@ public class ModeRadialMenu extends Screen {
 
             if (button.position == ScreenPosition.RIGHT) {
                 int xPos = width / 2 + 70;
-                yPosRight = yPosRight + paddingBetweenButtonsY + buttonSize;
+                yPosRight += step;
                 button.setWidth(buttonSize);
-                button.setHeight(buttonSize);
+                button.setHeight(Math.min(step, buttonSize));
                 button.setX(xPos);
                 button.setY(yPosRight);
             } else if (button.position == ScreenPosition.LEFT) {
@@ -352,6 +394,11 @@ public class ModeRadialMenu extends Screen {
         matrices.translate((1 - fract) * x, (1 - fract) * y, 0);
         matrices.scale(fract, fract, fract);
         super.render(guiGraphics, mx, my, partialTicks);
+        ItemStack held = getGadget();
+        if (held.getItem() instanceof GadgetCopyPaste && held.hasTag()) {
+            int count = held.getTag().getInt("bg2_count");
+            if (count > 0) guiGraphics.drawCenteredString(font, "已累计 " + count + " 组", x, y + 66, 0xffffff);
+        }
         matrices.popPose();
 
         if (this.segments == 0) {
@@ -496,6 +543,8 @@ public class ModeRadialMenu extends Screen {
         this.timeIn++;
         ItemStack tool = this.getGadget();
 
+        if (tool.getItem() instanceof GadgetCopyPaste && (lastPlanning != GadgetNBT.getSetting(tool, "bg2_plan")
+                || lastCount != tool.getOrCreateTag().getInt("bg2_count"))) rebuildWidgets();
         boolean showButton = true;
         boolean changed = false;
         for (Button button : this.conditionalButtons) {

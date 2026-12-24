@@ -7,6 +7,8 @@ import com.direwolf20.buildinggadgets2.common.network.packets.PacketRefreshAeCab
 import com.direwolf20.buildinggadgets2.common.worlddata.BG2Data;
 import com.direwolf20.buildinggadgets2.integration.AE2CableBusHandler;
 import com.direwolf20.buildinggadgets2.integration.AE2Integration;
+import com.direwolf20.buildinggadgets2.orders.OrderData;
+import com.direwolf20.buildinggadgets2.orders.Planner;
 import com.direwolf20.buildinggadgets2.setup.Registration;
 import com.direwolf20.buildinggadgets2.util.DimBlockPos;
 import com.direwolf20.buildinggadgets2.util.GadgetNBT;
@@ -41,8 +43,14 @@ public class ServerTickHandler {
     private static ServerLevel pendingAeCableRefreshLevel;
 
     @SubscribeEvent
+    public static void stopOrders(net.minecraftforge.event.server.ServerStoppingEvent event) {
+        if (AE2Integration.isLoaded()) OrderData.get(event.getServer()).stop();
+    }
+
+    @SubscribeEvent
     public static void handleTickEndEvent(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        if (AE2Integration.isLoaded()) OrderData.get(event.getServer()).tick();
         if (buildMap.isEmpty()) {
             flushAeCableRefresh();
             return;
@@ -153,6 +161,8 @@ public class ServerTickHandler {
                     bg2Data.getTEMap(GadgetNBT.getUUID(serverBuildList.gadget)); //Remove the TE data
                     bg2Data.popUndoList(GadgetNBT.getUUID(serverBuildList.gadget)); //Remove the undo list, which tracks partial placements
                 }
+                if (AE2Integration.isLoaded() && serverBuildList.gadget.getItem() instanceof com.direwolf20.buildinggadgets2.common.items.GadgetCopyPaste)
+                    Planner.built(event.getServer(), GadgetNBT.getUUID(serverBuildList.gadget), entry.getKey());
                 iterator.remove();
             }
         }
@@ -236,8 +246,9 @@ public class ServerTickHandler {
         }
 
         be.setRenderData(Blocks.AIR.defaultBlockState(), blockState, serverBuildList.renderType);
+        if (serverBuildList.prepaid) OrderData.get(level.getServer()).spent(serverBuildList.buildUUID, statePos.pos);
         if (aeSnapshot != null) {
-            if (!player.isCreative() && serverBuildList.needItems && AE2Integration.isLoaded())
+            if (!player.isCreative() && (serverBuildList.needItems || serverBuildList.prepaid) && AE2Integration.isLoaded())
                 aeSnapshot = AE2CableBusHandler.payUpgrades(aeSnapshot, player, serverBuildList.boundPos, serverBuildList.getDirection());
             be.setAeData(aeSnapshot, player.getUUID());
         }
@@ -388,8 +399,9 @@ public class ServerTickHandler {
             be.setRenderData(oldState, blockState, serverBuildList.renderType);
         if (drawSize != -1) //Only if changed from default
             be.drawSize = drawSize;
+        if (serverBuildList.prepaid) OrderData.get(level.getServer()).spent(serverBuildList.buildUUID, statePos.pos);
         if (aeSnapshot != null) {
-            if (!player.isCreative() && serverBuildList.needItems && AE2Integration.isLoaded())
+            if (!player.isCreative() && (serverBuildList.needItems || serverBuildList.prepaid) && AE2Integration.isLoaded())
                 aeSnapshot = AE2CableBusHandler.payUpgrades(aeSnapshot, player, serverBuildList.boundPos, serverBuildList.getDirection());
             be.setAeData(aeSnapshot, player.getUUID());
         }
