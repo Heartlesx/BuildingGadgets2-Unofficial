@@ -1,4 +1,8 @@
 # BuildingGadgets2
+
+原作者：Direwolf20<br>
+非官方分支开发与维护：Extra_RawStyle
+
 A recreation of my very first mod - Building Gadgets. This time with less DireCode. Or more, depending on how you look at it....
 
 ## 复制粘贴小帮手：用 AE 备料和累计下单
