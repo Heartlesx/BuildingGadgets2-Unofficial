@@ -18,7 +18,7 @@ abstract class SupplyScreen extends Screen {
 
     protected void layout(int size, int limit, int rowHeight, int header, int footer) {
         actions.clear();
-        int capacity = Math.max(1, (height - header - footer - 12) / rowHeight);
+        int capacity = size == 0 ? 0 : Math.max(1, (height - header - footer - 12) / rowHeight);
         visible = Math.min(size, Math.min(limit, capacity));
         scroll = Math.max(0, Math.min(scroll, size - visible));
         top = (height - header - visible * rowHeight - footer) / 2;
